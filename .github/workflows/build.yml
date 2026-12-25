@@ -29,13 +29,29 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Find Android Project
+        run: |
+          PROJECT_FILE=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: Android project not found"
+            ls -la
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
+
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          gradle -p "$PROJECT_DIR" assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
           mkdir -p output
-          cp app/build/outputs/apk/debug/app-debug.apk output/AIChatTranslator-Floating-v1.2.apk
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/AIChatTranslator-Floating-v1.2.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
